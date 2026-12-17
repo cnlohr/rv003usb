@@ -104,7 +104,8 @@ int main()
 		if( scratch_run )
 		{
 			scratch_return = 0;
-			HandleCommandBuffer( scratch, (sizeof(scratch)-1), retbuff, (sizeof(retbuff)-1) );
+			int len = HandleCommandBuffer( scratch+1, (sizeof(scratch)-1), retbuff+1, (sizeof(retbuff)-1) );
+			retbuff[0] = len&0xff;
 			scratch_run = 0;
 			scratch_return = 1;
 		}

@@ -50,7 +50,7 @@ static inline void Delay_Tiny_Inline( int n ) {
 	asm volatile( "\
 		1: \
 		c.addi %[n], -1\n\
-		c.bnez %[n], 1b" : [n]"+r"(n) );
+		c.bnez %[n], 1b" : [n]"+cr"(n) );
 }
 
 static void FinishBuffer(void)
@@ -544,6 +544,7 @@ static void SetProtocolSpeed( struct SWIOState * state, enum ProtocolSpeed speed
 			state->t1coeff = SWD_T2;
 			break;
 
+		case PROTOCOL_SPEED_CUSTOM:
 		case PROTOCOL_SPEED_LOW:
 			state->t1coeff = SWD_T3;
 			break;
