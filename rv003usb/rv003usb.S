@@ -722,9 +722,10 @@ handle_se0_keepalive:
 	j ret_from_se0
 #else
 	1:
-	auipc t0, %hi(ret_from_se0)
-	addi t0, t0, %lo(ret_from_se0)
-	c.jr t0
+	// a0, not t0: this path never saved t0, and a0 is restored at interrupt_complete.
+	auipc a0, %hi(ret_from_se0)
+	addi a0, a0, %lo(ret_from_se0)
+	c.jr a0
 #endif
 
 //////////////////////////////////////////////////////////////////////////////
