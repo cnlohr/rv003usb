@@ -26,7 +26,6 @@
         "srcDir": "rv003usb",
         "libArchive": false,
         "flags": ["-Ilib", "-I$PROJECT_DIR"],
-        "unflags": ["-DCH32V00x"],
         "srcFilter": [
             "+<rv003usb.c>"
         ],
