@@ -28,13 +28,15 @@
 #define STATUS_LED                PC0
 
 #ifdef STATUS_LED
-#define STATUS_LED_OFF_POLARITY   0
-#define STATUS_LED_ON_POLARITY    1
+#define STATUS_LED_OFF_POLARITY   1
+#define STATUS_LED_ON_POLARITY    0
 #endif
 
+#define AS_VOLATILE(assign) *((volatile typeof(assign)*)&assign)
+
 // Allow reading and writing to the scratchpad via HID control messages.
-__attribute__ ((aligned(4))) uint8_t scratch[264];
-__attribute__ ((aligned(4))) uint8_t retbuff[264];
+__attribute__ ((aligned(4))) uint8_t scratch[268];
+__attribute__ ((aligned(4))) uint8_t retbuff[268];
 volatile uint32_t scratch_run = 0;
 volatile uint32_t scratch_return = 0;
 
@@ -104,8 +106,11 @@ int main()
 		if( scratch_run )
 		{
 			scratch_return = 0;
-			int len = HandleCommandBuffer( scratch+1, (sizeof(scratch)-1), retbuff+1, (sizeof(retbuff)-1) );
-			retbuff[0] = len&0xff;
+			retbuff[0] = 0xff;
+			uint32_t len = HandleCommandBuffer( scratch+1, (sizeof(scratch)-1), retbuff+1, (sizeof(retbuff)-1) );
+			AS_VOLATILE(retbuff[0]) = len;
+			// Leaving this for a reference as an alternative solution for dealing with out of order writes
+			// asm volatile("": : :"memory"); // Without this next flags were set before retbuff[0]
 			scratch_run = 0;
 			scratch_return = 1;
 		}
@@ -130,20 +135,19 @@ void usb_handle_user_in_request( struct usb_endpoint * e, uint8_t * scratchpad, 
 		}
 		else
 		{
-			if( !e->max_len )
+			// Relly on e->count that is a number of packets received and is incremented in usb_pid_handle_ack
+			// As suggested in https://github.com/cnlohr/rv003usb/issues/140
+			// And in the same way it is done in a bootloader
+			int offset = e->count<<3;
+			int len = (int)e->max_len - offset;
+ 			if( len <= 0 )
 			{
 				usb_send_empty( sendtok );
 			}
 			else
 			{
-				int len = e->max_len;
-				int slen = len;
-				if( slen > 8 ) slen = 8;
-				usb_send_data( (uint8_t*)e->opaque, slen, 0, sendtok );
-				e->opaque += 8;
-				len -= 8;
-				if( len < 0 ) len = 0;
-				e->max_len = len;
+				if( len > 8 ) len = 8;
+				usb_send_data( (uint8_t*)e->opaque + offset, len, 0, sendtok );
 				LogUEvent( 6, e->max_len, slen, len );
 			}
 		}
